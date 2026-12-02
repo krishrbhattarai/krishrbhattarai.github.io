@@ -8,8 +8,8 @@
   <style>
     body {
       margin: 0;
-      min-height: 240vh;
-      background: #9eafbd;
+      min-height: 320vh;
+      background: #101a33;
     }
 
     canvas {
@@ -22,7 +22,7 @@
   </style>
 </head>
 <body>
-  <canvas aria-label="Mount Everest in 3D. Scroll to change the view." role="img"></canvas>
+  <canvas aria-label="Mount Everest in 3D. Scroll up to climb and down to descend." role="img"></canvas>
 
   <script type="module">
     import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.min.js';
@@ -34,6 +34,8 @@
     scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor);
     scene.fog = new THREE.Fog(scene.background, 13, 29);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
+    const baseView = new THREE.Vector3(-5.4, 1.55, 9.35);
+    const summitView = new THREE.Vector3(-0.85, 5.15, 1.47);
 
     const columns = elevations[0].length - 1;
     const rows = elevations.length - 1;
@@ -49,27 +51,20 @@
 
     const terrain = grid.toNonIndexed();
     terrain.computeVertexNormals();
-    scene.add(new THREE.Mesh(terrain, new THREE.MeshLambertMaterial({ color: 0x87786d })));
+    scene.add(new THREE.Mesh(terrain, new THREE.MeshLambertMaterial({ color: 0xe6e3dc })));
 
-    scene.add(new THREE.AmbientLight(0xd2dbe2, 0.62));
-    const sun = new THREE.DirectionalLight(0xffefde, 0.85);
-    sun.position.set(-6, 9, 5);
-    scene.add(sun);
+    scene.add(new THREE.AmbientLight(0xdfe6f7, 0.65));
+    const light = new THREE.DirectionalLight(0xfff1df, 0.5);
+    light.position.set(-6, 9, 5);
+    scene.add(light);
 
     let frame = 0;
     function draw() {
       frame = 0;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = THREE.MathUtils.clamp(window.scrollY / Math.max(maxScroll, 1), 0, 1);
-
-      const angle = THREE.MathUtils.lerp(-0.95, 0.88, progress);
-      const distance = THREE.MathUtils.lerp(11.5, 12.5, progress);
-      camera.position.set(
-        Math.sin(angle) * distance,
-        THREE.MathUtils.lerp(3.2, 5.7, progress),
-        Math.cos(angle) * distance,
-      );
-      camera.lookAt(0, 3.4, 0);
+      const climb = 1 - THREE.MathUtils.clamp(window.scrollY / Math.max(maxScroll, 1), 0, 1);
+      camera.position.lerpVectors(baseView, summitView, climb);
+      camera.lookAt(0, THREE.MathUtils.lerp(3.2, 4.55, climb), 0);
       renderer.render(scene, camera);
     }
 
@@ -90,6 +85,8 @@
 
     window.addEventListener('scroll', scheduleDraw, { passive: true });
     window.addEventListener('resize', resize);
+    window.history.scrollRestoration = 'manual';
+    window.scrollTo(0, document.documentElement.scrollHeight);
     resize();
   </script>
 </body>
