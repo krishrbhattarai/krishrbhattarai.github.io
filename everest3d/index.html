@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Everest 3D</title>
+  <meta name="description" content="A low-poly 3D view of Mount Everest.">
+  <style>
+    body {
+      margin: 0;
+      min-height: 240vh;
+      background: #9eafbd;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas aria-label="Mount Everest in 3D. Scroll to change the view." role="img"></canvas>
+
+  <script type="module">
+    import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.min.js';
+    import { cellSizeKm, elevations, northEdgeKm, westEdgeKm } from './terrain.js';
+
+    const canvas = document.querySelector('canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor);
+    scene.fog = new THREE.Fog(scene.background, 13, 29);
+    const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
+
+    const columns = elevations[0].length - 1;
+    const rows = elevations.length - 1;
+    const width = columns * cellSizeKm;
+    const depth = rows * cellSizeKm;
+    const grid = new THREE.PlaneGeometry(width, depth, columns, rows);
+    grid.rotateX(-Math.PI / 2);
+    grid.translate(westEdgeKm + width / 2, 0, northEdgeKm + depth / 2);
+
+    elevations.flat().forEach((metres, index) => {
+      grid.attributes.position.setY(index, (metres - 4000) / 1000);
+    });
+
+    const terrain = grid.toNonIndexed();
+    terrain.computeVertexNormals();
+    scene.add(new THREE.Mesh(terrain, new THREE.MeshLambertMaterial({ color: 0x87786d })));
+
+    scene.add(new THREE.AmbientLight(0xd2dbe2, 0.62));
+    const sun = new THREE.DirectionalLight(0xffefde, 0.85);
+    sun.position.set(-6, 9, 5);
+    scene.add(sun);
+
+    let frame = 0;
+    function draw() {
+      frame = 0;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = THREE.MathUtils.clamp(window.scrollY / Math.max(maxScroll, 1), 0, 1);
+
+      const angle = THREE.MathUtils.lerp(-0.95, 0.88, progress);
+      const distance = THREE.MathUtils.lerp(11.5, 12.5, progress);
+      camera.position.set(
+        Math.sin(angle) * distance,
+        THREE.MathUtils.lerp(3.2, 5.7, progress),
+        Math.cos(angle) * distance,
+      );
+      camera.lookAt(0, 3.4, 0);
+      renderer.render(scene, camera);
+    }
+
+    function scheduleDraw() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      const { clientWidth: width, clientHeight: height } = canvas;
+      camera.aspect = width / height;
+      const wideView = THREE.MathUtils.smoothstep(camera.aspect, 0.45, 0.9);
+      camera.fov = THREE.MathUtils.lerp(55, 42, wideView);
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.setSize(width, height, false);
+      scheduleDraw();
+    }
+
+    window.addEventListener('scroll', scheduleDraw, { passive: true });
+    window.addEventListener('resize', resize);
+    resize();
+  </script>
+</body>
+</html>
