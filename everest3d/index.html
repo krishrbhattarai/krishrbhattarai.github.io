@@ -34,7 +34,7 @@
     scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor);
     scene.fog = new THREE.Fog(scene.background, 13, 29);
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
-    const baseView = new THREE.Vector3(-5.4, 1.55, 9.35);
+    const baseView = new THREE.Vector3(-5.4, 1.55, 10.05);
     const summitView = new THREE.Vector3(-0.85, 5.15, 1.47);
 
     const columns = elevations[0].length - 1;
@@ -49,9 +49,8 @@
       grid.attributes.position.setY(index, (metres - 4000) / 1000);
     });
 
-    const terrain = grid.toNonIndexed();
-    terrain.computeVertexNormals();
-    scene.add(new THREE.Mesh(terrain, new THREE.MeshLambertMaterial({ color: 0xe6e3dc })));
+    grid.computeVertexNormals();
+    scene.add(new THREE.Mesh(grid, new THREE.MeshLambertMaterial({ color: 0xe6e3dc })));
 
     scene.add(new THREE.AmbientLight(0xdfe6f7, 0.65));
     const light = new THREE.DirectionalLight(0xfff1df, 0.5);
